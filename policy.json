@@ -13,7 +13,7 @@
       "channels": ["signal", "trade"],
       "until": null,
       "override_env": "TRADER_SIGNAL_PUSH",
-      "reason": "holdout embargo, nothing is tradeable before the 2026-12-15 OOS read"
+      "reason": "holdout embargo, nothing is tradeable before the OOS read; open-ended (until null): it lifts when the owner declares the algorithm final, earliest 2026-12-15"
     }
   ]
 }
