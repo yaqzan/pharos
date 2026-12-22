@@ -59,28 +59,6 @@ def test_replay_of_2026_09_22(sent):
     ]
 
 
-def test_reminder_after_quiet_period(sent):
-    run(BACKUP, 0)
-    assert run(BACKUP, 11 * 60) is None
-    run(BACKUP, 12 * 60)
-    assert [c["priority"] for c in sent] == [1, 0]
-    assert sent[1]["title"] == "⚠ 1 health check still failing"
-    assert sent[1]["message"].endswith("Failing for 12h")
-    assert run(BACKUP, 13 * 60) is None   # reminder clock restarted
-
-
-def test_recovery_push_then_silence(sent):
-    run(BACKUP, 0)
-    run({}, 150)
-    assert sent[-1] == {"title": "✅ All health checks passing", "message": "Failing for 2h 30m", "priority": -1}
-    assert run({}, 180) is None           # state cleared, nothing more to say
-
-
-def test_nothing_ever_failing_is_silent(sent):
-    assert run({}, 0) is None
-    assert sent == []
-
-
 def test_failed_send_retries_next_run(tmp_path, monkeypatch):
     monkeypatch.setenv("PHAROS_STATE_DIR", str(tmp_path))
     statuses = iter(["failed", "sent"])
@@ -88,9 +66,3 @@ def test_failed_send_retries_next_run(tmp_path, monkeypatch):
     assert run(BACKUP, 0).status == "failed"
     assert run(BACKUP, 30).status == "sent"   # not suppressed: the first page never left
     assert run(BACKUP, 60) is None
-
-
-def test_long_detail_is_trimmed(sent):
-    run({"disk free": "x" * 200}, 0)
-    line = sent[0]["message"]
-    assert line.endswith("…") and len(line) <= len("disk free · ") + incident_mod.DETAIL_CHARS

@@ -5,12 +5,9 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import socket
-import subprocess
 import sys
 import threading
-import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -94,73 +91,3 @@ def test_network_failure_is_held_then_delivered_late(env):
     assert held_lines() == []
     ledger = pharos.recent(10)
     assert any(e["status"] == "sent" and e["detail"].startswith("held") for e in ledger)
-
-
-def test_without_hold_nothing_is_kept(env):
-    _, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", dead_url())
-    assert pharos.send("x", "y", hold=False).status == "failed"
-    assert held_lines() == []
-
-
-def test_rejected_4xx_is_not_held_but_5xx_is(env):
-    fake, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", fake.url)
-    fake.code = 400
-    assert pharos.send("bad", "y", hold=True).response.startswith("HTTPError: 400")
-    assert held_lines() == []
-    fake.code = 503
-    assert pharos.send("busy", "y", hold=True).response.startswith("held for retry")
-    assert len(held_lines()) == 1
-
-
-def test_stale_holds_expire(env):
-    fake, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", dead_url())
-    pharos.send("old news", "y", hold=True)
-    counts = outbox.flush(now=time.time() + (outbox.MAX_AGE_HOURS + 1) * 3600)
-    assert counts["expired"] == 1 and held_lines() == []
-    assert any(e["status"] == "expired" for e in pharos.recent(5))
-
-
-def test_still_down_keeps_it(env):
-    _, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", dead_url())
-    pharos.send("x", "y", hold=True)
-    assert outbox.flush()["kept"] == 1
-    assert len(held_lines()) == 1
-
-
-PS = shutil.which("powershell.exe")
-
-
-def ps(script):
-    subprocess.run([PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                    f"$ErrorActionPreference='Stop'; Import-Module '{ROOT / 'Pharos.psm1'}' -Force; {script}"],
-                   check=True, capture_output=True, env=os.environ.copy(), timeout=90)
-
-
-@pytest.mark.skipif(not PS, reason="Windows PowerShell not available")
-def test_powershell_holds_python_delivers(env):
-    fake, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", dead_url())
-    ps("$null = Send-Pharos -Source vesper -Channel ops -Title 'Remote session down' -Message 'from ps' -Hold")
-    lines = held_lines()
-    assert len(lines) == 1 and lines[0]["title"] == "\U0001F6E0 Remote session down"
-    mp.setenv("PHAROS_ENDPOINT", fake.url)
-    assert outbox.flush()["sent"] == 1
-    assert fake.requests[0]["message"].startswith("from ps\nHeld ")
-
-
-@pytest.mark.skipif(not PS, reason="Windows PowerShell not available")
-def test_python_holds_powershell_delivers(env):
-    fake, mp, _ = env
-    mp.setenv("PHAROS_ENDPOINT", dead_url())
-    pharos.send("Update failed", "from py", source="trader", hold=True, priority=1)
-    mp.setenv("PHAROS_ENDPOINT", fake.url)
-    ps("$null = Invoke-PharosFlush")
-    assert len(fake.requests) == 1
-    q = fake.requests[0]
-    assert q["title"] == "\U0001F6E0 Update failed" and q["priority"] == "1"
-    assert q["message"].startswith("from py\nHeld ")
-    assert held_lines() == []

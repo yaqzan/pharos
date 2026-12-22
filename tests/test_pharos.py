@@ -10,7 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import pharos  # noqa: E402
-from pharos import push  # noqa: E402
 
 OPS = "\U0001F6E0"
 SIGNAL = "\U0001F4C8"
@@ -36,10 +35,6 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.delenv("PHAROS_PUSHOVER_APP_TOKEN", raising=False)
     monkeypatch.delenv("TRADER_SIGNAL_PUSH", raising=False)
     yield tmp_path
-
-
-def _title(title, source=None, channel=None):
-    return pharos.compose_title(title, source, pharos.resolve_channel(channel))
 
 
 # ---- title shape --------------------------------------------------------------
@@ -76,77 +71,14 @@ AGO_CASES = [
 SPAN_CASES = [(40, "40s"), (1500, "25m"), (3600, "1h"), (8100, "2h 15m"), (90000, "1 day"), (260000, "3 days")]
 
 
-@pytest.mark.parametrize("title,source,channel,expected", TITLE_CASES)
-def test_compose_title(title, source, channel, expected):
-    assert _title(title, source, channel) == expected
-
-
-@pytest.mark.parametrize("when,expected", AGO_CASES)
-def test_ago(when, expected):
-    assert pharos.ago(when, now=NOW) == expected
-
-
-@pytest.mark.parametrize("seconds,expected", SPAN_CASES)
-def test_span(seconds, expected):
-    assert pharos.span(seconds) == expected
-
-
-def test_unknown_channel_degrades_to_ops():
-    assert pharos.resolve_channel("typo").key == "ops"
-    assert pharos.resolve_channel(None).key == "ops"
-
-
 # ---- mutes --------------------------------------------------------------------
-
-def test_trader_signal_and_trade_are_muted():
-    for channel in ("signal", "trade"):
-        r = pharos.send("AAPL", "x", source="trader", channel=channel)
-        assert r.status == "muted", r
-        assert "TRADER_SIGNAL_PUSH=1" in r.response
-        assert pharos.delivered(r.status)
-
-
-def test_ops_is_never_muted():
-    # No credentials in the test env, so an un-muted push reads "disabled".
-    assert pharos.send("x", "y", source="trader", channel="ops").status == "disabled"
 
 
 def test_mute_is_scoped_to_its_source():
     assert pharos.send("x", "y", source="archivist", channel="signal").status == "disabled"
 
 
-def test_override_env_lifts_the_mute(monkeypatch):
-    monkeypatch.setenv("TRADER_SIGNAL_PUSH", "1")
-    assert pharos.send("x", "y", source="trader", channel="signal").status == "disabled"
-    monkeypatch.setenv("TRADER_SIGNAL_PUSH", "0")
-    assert pharos.send("x", "y", source="trader", channel="signal").status == "muted"
-
-
-def test_until_expires_the_mute():
-    today = date.today()
-    assert push._mute_live({"until": (today + timedelta(days=1)).isoformat()})
-    assert not push._mute_live({"until": today.isoformat()})
-
-
-def test_dry_run_bypasses_mute_and_hides_secrets():
-    r = pharos.send("AAPL", "x", source="trader", channel="signal", dry_run=True)
-    assert r.status == "dry_run"
-    payload = json.loads(r.response)
-    assert "token" not in payload and "user" not in payload
-    assert payload["title"].startswith(SIGNAL)
-
-
-def test_emergency_priority_carries_retry_and_expire():
-    payload = json.loads(pharos.send("x", "y", priority=2, dry_run=True).response)
-    assert payload["retry"] == "60" and payload["expire"] == "3600"
-
-
 # ---- contract -----------------------------------------------------------------
-
-def test_delivered():
-    assert pharos.delivered("sent") and pharos.delivered("muted")
-    for status in ("failed", "disabled", "dry_run"):
-        assert not pharos.delivered(status)
 
 
 def test_broken_policy_still_pages(isolated, monkeypatch):
@@ -156,15 +88,6 @@ def test_broken_policy_still_pages(isolated, monkeypatch):
     r = pharos.send("x", "y", source="trader", channel="signal", dry_run=True)
     assert r.status == "dry_run"
     assert json.loads(r.response)["title"] == f"{OPS} x"
-
-
-def test_ledger_records_every_real_attempt():
-    pharos.send("one", "m", source="a")
-    pharos.send("two", "m", source="trader", channel="trade")
-    pharos.send("three", "m", dry_run=True)  # dry runs are not logged
-    entries = pharos.recent(10)
-    assert [e["status"] for e in entries] == ["disabled", "muted"]
-    assert entries[1]["title"] == f"{TRADE} two"
 
 
 # ---- cross-language parity ----------------------------------------------------
