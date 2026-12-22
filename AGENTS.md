@@ -14,8 +14,8 @@ here; no project keeps its own transport. Usage, channels, mutes, status contrac
   `tests/test_outbox.py` checks the late delivery against a local fake Pushover (Python side).
   Never for Trader (it re-sends itself).
 - `icons/` -- 128x128 Pushover app icons per source, built from each project's own icon by
-  `icons/build_icons.py`; `draw_pharos.py` / `draw_archivist.py` / `draw_vesper.py` / `draw_spore.py` / `draw_gleaner.py` / `draw_arbiter.py` draw the
-  lighthouse, temple, moonlit mic, crystal mushrooms, Gleaner's transcript play button and Arbiter's laurelled reel
+  `icons/build_icons.py`; `draw_pharos.py` / `draw_archivist.py` / `draw_vesper.py` / `draw_spore.py` / `draw_rundown.py` / `draw_arbiter.py` draw the
+  lighthouse, temple, moonlit mic, crystal mushrooms, Rundown's transcript play button and Arbiter's laurelled reel
   (owner-approved designs, keep them).
   Per-source app tokens: `config.json` `pushover.apps`; the default `app_token` is the Pharos app.
 - **Pushes are sourced by the project they are about**, not by the tool that noticed. claude-rc

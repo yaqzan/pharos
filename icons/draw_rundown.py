@@ -1,14 +1,14 @@
-"""The Gleaner app icon: a white YouTube-style badge on red whose play triangle
+"""The Rundown app icon: a white YouTube-style badge on red whose play triangle
 is solid at the top and breaks into lines of text lower down (a video turning
 into a transcript). Owner-approved 2026-09-23 (mock round 4 "H3").
 
-    py -3.11 icons\draw_gleaner.py      # writes icons/gleaner.png
+    py -3.11 icons\draw_rundown.py      # writes icons/rundown.png
 """
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parent / "gleaner.png"
+OUT = Path(__file__).resolve().parent / "rundown.png"
 S = 512
 R = S // 5
 BG = [(0, (236, 38, 34)), (1, (168, 14, 18))]

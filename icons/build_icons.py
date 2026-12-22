@@ -5,8 +5,8 @@ Pushover shows an icon per *application*, not per message, so every project
 gets its own Pushover app (token in config.json `pushover.apps`, keyed by
 source) with the matching icon uploaded. Pharos's own app (the lighthouse,
 draw_pharos.py) is the default for anything without one. Arbiter, Archivist,
-Gleaner, Spore and Vesper are drawn by draw_arbiter.py / draw_archivist.py /
-draw_gleaner.py / draw_spore.py / draw_vesper.py.
+Rundown, Spore and Vesper are drawn by draw_arbiter.py / draw_archivist.py /
+draw_rundown.py / draw_spore.py / draw_vesper.py.
 
     py -3.11 icons\\build_icons.py
 
@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import draw_arbiter
 import draw_archivist
-import draw_gleaner
+import draw_rundown
 import draw_pharos
 import draw_spore
 import draw_vesper
@@ -103,8 +103,8 @@ if __name__ == "__main__":
     print("icon arbiter (drawn)")
     draw_archivist.render(SIZE).save(OUT / "archivist.png")
     print("icon archivist (drawn)")
-    draw_gleaner.render(SIZE).save(OUT / "gleaner.png")
-    print("icon gleaner (drawn)")
+    draw_rundown.render(SIZE).save(OUT / "rundown.png")
+    print("icon rundown (drawn)")
     draw_spore.render(SIZE).save(OUT / "spore.png")
     print("icon spore (drawn)")
     draw_vesper.render(SIZE).save(OUT / "vesper.png")

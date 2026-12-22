@@ -124,13 +124,13 @@ Keys are the `source` name. A source with no app (or a machine-wide alert, such
 as claude-rc's "logged out") uses the **Pharos** app and its lighthouse icon.
 
 Registered 2026-09-23: arbiter (was curator), archivist, fantasy, gamenight,
-gleaner (was scribe), spice, spore, trader (the older "Trader Alerts" app),
+rundown (was scribe, gleaner), spice, spore, trader (the older "Trader Alerts" app),
 vesper, wayfinder. Added 2026-10-09: harbinger.
 
 Icons (128×128, Pushover's size) are in `icons/`: `py -3.11 icons\build_icons.py`
 renders each project's own icon (PNG, or SVG via headless Edge), and
 `draw_pharos.py` draws the lighthouse. `draw_archivist.py` draws
-Archivist's brass temple, `draw_vesper.py` Vesper's moonlit mic, `draw_spore.py` Spore's crystal mushrooms, `draw_gleaner.py` Gleaner's play-button-into-transcript and `draw_arbiter.py` Arbiter's laurelled film reel (all owner-approved;
+Archivist's brass temple, `draw_vesper.py` Vesper's moonlit mic, `draw_spore.py` Spore's crystal mushrooms, `draw_rundown.py` Rundown's play-button-into-transcript and `draw_arbiter.py` Arbiter's laurelled film reel (all owner-approved;
 Vesper keeps its alternate glow levels as presets: `py -3.11 icons\draw_vesper.py faint`). To add a project: create an app at pushover.net/apps/build,
 upload `icons/<source>.png`, put its token under `apps`.
 
