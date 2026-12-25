@@ -2,7 +2,8 @@
 
 Machine-wide push notifications (Pushover). Every project on this box pages the owner through
 here; no project keeps its own transport. Usage, channels, mutes, status contract:
-[README.md](README.md).
+[README.md](README.md), all parameters: [docs/reference.md](docs/reference.md). Those two and INSTALL.md are written for
+strangers; this machine's own facts belong here.
 
 ## Layout
 
@@ -17,7 +18,8 @@ here; no project keeps its own transport. Usage, channels, mutes, status contrac
   `icons/build_icons.py`; `draw_pharos.py` / `draw_archivist.py` / `draw_vesper.py` / `draw_spore.py` / `draw_rundown.py` / `draw_arbiter.py` draw the
   lighthouse, temple, moonlit mic, crystal mushrooms, Rundown's transcript play button and Arbiter's laurelled reel
   (owner-approved designs, keep them).
-  Per-source app tokens: `config.json` `pushover.apps`; the default `app_token` is the Pharos app.
+  Per-source app tokens: `config.json` `pushover.apps`; the default `app_token` is the Pharos app. A new project:
+  create the app, upload `icons/<source>.png`, add its token there. Alternate glow: `icons\draw_vesper.py faint`.
 - **Pushes are sourced by the project they are about**, not by the tool that noticed. claude-rc
   sends a Vesper session alert as `source="vesper"` so it wears the Vesper icon.
 - `Pharos.psm1` / `pharos.ps1` -- PowerShell binding + CLI. **ASCII only** (PS 5.1 reads BOM-less
@@ -55,6 +57,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 [-Apply]
   instruction. Apply it to every caller you touch. Callers never hand-roll the channel glyph.
 - Project-specific policy (like Trader's embargo) is a `mutes` entry in `policy.json`, not code in
   the caller.
+- Callers: Trader (`notifications.send_pushover`, gates DB writes on `sent`, never `hold`) and claude-rc (`Send-Alert`,
+  `-Channel ops -Hold`; each 5-minute tick runs `Invoke-PharosFlush`).
 - No real pushes from tests: they point `PHAROS_CONFIG` at a missing file.
 - **Recurring checks use `incident()`, never bare `send()` per run.** Re-paging the same red check
   every 30 min is the 2026-09-22 spam this exists to prevent.
