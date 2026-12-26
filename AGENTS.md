@@ -24,8 +24,10 @@ strangers; this machine's own facts belong here.
   sends a Vesper session alert as `source="vesper"` so it wears the Vesper icon.
 - `Pharos.psm1` / `pharos.ps1` -- PowerShell binding + CLI. **ASCII only** (PS 5.1 reads BOM-less
   UTF-8 as ANSI); glyphs are read from `policy.json`, never written into a `.ps1`/`.psm1`.
-- `policy.json` -- channels (glyph, mutable) and mutes. Tracked. The single source of truth for
-  both languages.
+- `policy.json` -- channels (glyph, mutable) and mutes shared by both languages. Tracked, `mutes` stays empty.
+- `policy.local.json` -- this machine's own mutes (the `trader` embargo). Gitignored, read from the folder `policy.json`
+  is in. Its mutes are added; any other key replaces the one in `policy.json`. A broken file drops its mutes: run
+  `--check` after an edit.
 - `config.json` -- live Pushover credentials. Gitignored. The installer never overwrites it.
 - `logs/pushes.jsonl` -- push ledger, every real attempt from both bindings.
 - `install.ps1` -- writes `pharos.pth` into Python 3.11 site-packages. Dry-run unless `-Apply`.
@@ -55,14 +57,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 [-Apply]
 - **Push wording follows README "Writing a push"** (owner's rules, 2026-09-22): no project name in
   the headline, one short body line, relative times via `ago()`/`span()`, never a command or
   instruction. Apply it to every caller you touch. Callers never hand-roll the channel glyph.
-- Project-specific policy (like Trader's embargo) is a `mutes` entry in `policy.json`, not code in
+- Project-specific policy (like Trader's embargo) is a `mutes` entry in `policy.local.json`, not code in
   the caller.
 - Callers: Trader (`notifications.send_pushover`, gates DB writes on `sent`, never `hold`) and claude-rc (`Send-Alert`,
   `-Channel ops -Hold`; each 5-minute tick runs `Invoke-PharosFlush`).
-- No real pushes from tests: they point `PHAROS_CONFIG` at a missing file.
+- No real pushes from tests: they point `PHAROS_CONFIG` at a missing file and `PHAROS_POLICY` at a copy.
 - **Recurring checks use `incident()`, never bare `send()` per run.** Re-paging the same red check
   every 30 min is the 2026-09-22 spam this exists to prevent.
 - **Public repo** `yaqzan/pharos` since 2026-09-24 (one fresh commit; full history in private
   `yaqzan/pharos-archive` + `.retired/pharos-history-20260924.bundle`). Nothing personal in tracked files:
-  credentials only in gitignored `config.json`.
+  credentials only in gitignored `config.json`, mutes only in gitignored `policy.local.json`.
 - Folder was `C:\Development\Tocsin` until 2026-09-22 (renamed; `install.ps1` retires `tocsin.pth`).

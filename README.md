@@ -106,14 +106,18 @@ Pick one with `channel="digest"`. An unknown name falls back to the default. Add
 
 ## Mutes
 
-An entry under `mutes` in `policy.json` silences one project's channels, for as long as you say:
+A mute silences one project's channels, for as long as you say. Yours go in `policy.local.json`, a file you make next to
+`policy.json`:
 
 ```json
-{ "source": "shop", "channels": ["digest"], "until": "2027-02-01", "override_env": "SHOP_PUSH", "reason": "on holiday" }
+{
+  "mutes": [
+    { "source": "shop", "channels": ["digest"], "until": "2027-02-01", "override_env": "SHOP_PUSH", "reason": "on holiday" }
+  ]
+}
 ```
 
-Pushes start again on the `until` date. `null` means until you remove the entry. The file comes with one mute of mine,
-for a source called `trader`, which you can delete. [More on mutes](docs/reference.md#mutes).
+Pushes start again on the `until` date. `null` means until you remove the entry. [More on mutes](docs/reference.md#mutes).
 
 ## Incidents: one push per problem
 
@@ -147,7 +151,7 @@ If your scripts rarely push, run `py -3.11 -m pharos --flush` on a timer to deli
 | status | meaning |
 |---|---|
 | `sent` | Pushover accepted it |
-| `muted` | a mute in `policy.json` stopped it on purpose |
+| `muted` | a mute stopped it on purpose |
 | `dry_run` | nothing was sent; the response shows the push |
 | `disabled` | no credentials, so nothing was sent |
 | `failed` | it didn't go out; the response says why |
@@ -164,9 +168,10 @@ On the command line, exit code 0 is sent, muted or dry run, 1 is failed and 2 is
 | Pushover keys | `config.json`, or the variables `PHAROS_PUSHOVER_USER_KEY` and `PHAROS_PUSHOVER_APP_TOKEN` |
 | Every push that was tried | `logs/pushes.jsonl`. `py -3.11 -m pharos --recent 20` prints the last 20. |
 | Open incidents and held pushes | `state/` |
-| Channels and mutes | `policy.json` |
+| Your mutes | `policy.local.json` |
+| Channels | `policy.json` |
 
-The first three are gitignored. `policy.json` is tracked, so your changes to it show up in git.
+All but the last are gitignored. `policy.json` is tracked, so your changes to it show up in git.
 
 ## Layout
 
@@ -174,7 +179,7 @@ The first three are gitignored. `policy.json` is tracked, so your changes to it 
 pharos/             the Python package and its command line
 Pharos.psm1         the PowerShell module
 pharos.ps1          the PowerShell command line
-policy.json         channels and mutes, shared by both languages
+policy.json         channels, shared by both languages; your own rules go in policy.local.json
 config.example.json copy to config.json for your keys
 install.ps1         makes `import pharos` work from any folder (dry run without -Apply)
 docs/reference.md   parameters, environment variables, icons

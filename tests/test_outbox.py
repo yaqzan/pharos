@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import socket
 import sys
 import threading
@@ -63,7 +64,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("PHAROS_CONFIG", str(cfg))
     monkeypatch.setenv("PHAROS_LOG", str(tmp_path / "pushes.jsonl"))
     monkeypatch.setenv("PHAROS_STATE_DIR", str(tmp_path / "state"))
-    monkeypatch.delenv("PHAROS_POLICY", raising=False)
+    shutil.copy(ROOT / "policy.json", tmp_path / "policy.json")   # never this computer's policy.local.json
+    monkeypatch.setenv("PHAROS_POLICY", str(tmp_path / "policy.json"))
     fake = FakePushover()
     yield fake, monkeypatch, tmp_path
     fake.close()

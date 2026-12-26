@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared by the Python and PowerShell bindings. Channel glyphs live HERE and only here: .ps1/.psm1 files must stay ASCII, and one table means the two languages cannot drift. Mutes only ever apply to channels marked mutable.",
+  "_comment": "Shared by the Python and PowerShell bindings. Channel glyphs live HERE and only here: .ps1/.psm1 files must stay ASCII, and one table means the two languages cannot drift. Mutes only ever apply to channels marked mutable. Your own mutes go in policy.local.json beside this file, which is gitignored; they are added to the ones here.",
   "default_channel": "ops",
   "channels": {
     "ops":    { "glyph": "🛠", "mutable": false, "about": "health, watchdogs, heartbeats, failures, recoveries" },
@@ -7,13 +7,5 @@
     "trade":  { "glyph": "💼", "mutable": true,  "about": "Trader portfolio opens, closes, sprint alerts" },
     "digest": { "glyph": "📋", "mutable": true,  "about": "scheduled summaries and briefs, Harbinger's newly confirmed Game Pass leavers" }
   },
-  "mutes": [
-    {
-      "source": "trader",
-      "channels": ["signal", "trade"],
-      "until": null,
-      "override_env": "TRADER_SIGNAL_PUSH",
-      "reason": "holdout embargo, nothing is tradeable before the OOS read; open-ended (until null): it lifts when the owner declares the algorithm final, earliest 2026-12-15"
-    }
-  ]
+  "mutes": []
 }

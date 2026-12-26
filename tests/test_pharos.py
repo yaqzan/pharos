@@ -30,7 +30,11 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("PHAROS_CONFIG", str(tmp_path / "no-config.json"))
     monkeypatch.setenv("PHAROS_LOG", str(tmp_path / "pushes.jsonl"))
     monkeypatch.setenv("PHAROS_STATE_DIR", str(tmp_path / "state"))
-    monkeypatch.delenv("PHAROS_POLICY", raising=False)
+    # A copy, so this computer's own policy.local.json doesn't decide the results.
+    shutil.copy(ROOT / "policy.json", tmp_path / "policy.json")
+    (tmp_path / "policy.local.json").write_text(
+        json.dumps({"mutes": [{"source": "trader", "channels": ["signal", "trade"], "until": None}]}), encoding="utf-8")
+    monkeypatch.setenv("PHAROS_POLICY", str(tmp_path / "policy.json"))
     monkeypatch.delenv("PHAROS_PUSHOVER_USER_KEY", raising=False)
     monkeypatch.delenv("PHAROS_PUSHOVER_APP_TOKEN", raising=False)
     monkeypatch.delenv("TRADER_SIGNAL_PUSH", raising=False)
@@ -75,6 +79,7 @@ SPAN_CASES = [(40, "40s"), (1500, "25m"), (3600, "1h"), (8100, "2h 15m"), (90000
 
 
 def test_mute_is_scoped_to_its_source():
+    assert pharos.send("x", "y", source="trader", channel="signal").status == "muted"
     assert pharos.send("x", "y", source="archivist", channel="signal").status == "disabled"
 
 

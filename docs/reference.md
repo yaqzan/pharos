@@ -73,20 +73,25 @@ then a date. `pharos.span(seconds)` gives "40s", "25m", "2h 15m" or "3 days". In
 `mutable: false` means no mute can silence it. Keep one channel like that for failures, and make it the
 `default_channel`. If `policy.json` is missing or broken, pushes still go out, on `ops`.
 
-The tests check that Python and PowerShell agree, using the channels and the `trader` mute that come with the repo. If
-you remove those, `tests/test_pharos.py` needs the same change.
+The tests check that Python and PowerShell agree, using the channels that come with the repo. If you remove those,
+`tests/test_pharos.py` needs the same change.
 
 ## Mutes
 
+Put them in `policy.local.json`, next to `policy.json`. It's gitignored, and both languages read it on every push. Its
+`mutes` are added to the ones in `policy.json`. Any other key in it replaces the one in `policy.json`, so to change the
+channels there, copy the whole `channels` block.
+
 | key | meaning |
 |---|---|
-| `source` | The project to mute. `""` mutes the channels for every project. |
+| `source` | The project to mute. `""`, or no `source` at all, mutes the channels for every project. |
 | `channels` | The channels to silence. One that isn't `mutable` keeps sending. |
 | `until` | `YYYY-MM-DD`: pushes start again on that day. `null`: until you remove the entry. |
 | `override_env` | An environment variable that lifts the mute when it is set to `1`. |
 | `reason` | Shown in the response and the log. |
 
-A muted push returns `muted` and is written to the log.
+A muted push returns `muted` and is written to the log. `--check` lists the active mutes. If it says that the local file
+is `empty or broken, ignored`, none of the mutes in it apply.
 
 ## Incidents
 
@@ -137,7 +142,7 @@ Credentials come from the environment if they are set there, and otherwise from 
 | `PHAROS_PUSHOVER_USER_KEY` | `user_key` in `config.json` |
 | `PHAROS_PUSHOVER_APP_TOKEN` | `app_token` in `config.json` |
 | `PHAROS_CONFIG` | the path of `config.json` |
-| `PHAROS_POLICY` | the path of `policy.json` |
+| `PHAROS_POLICY` | the path of `policy.json`. `policy.local.json` is then read from the same folder. |
 | `PHAROS_LOG` | the path of `logs/pushes.jsonl` |
 | `PHAROS_STATE_DIR` | the `state/` folder |
 | `PHAROS_ENDPOINT` | Pushover's address, for testing against a server of your own |

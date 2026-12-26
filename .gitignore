@@ -1,6 +1,8 @@
 config.json
+policy.local.json
 logs/
 .retired/
 __pycache__/
+.venv/
 .pytest_cache/
 state/

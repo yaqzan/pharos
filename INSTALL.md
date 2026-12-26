@@ -49,7 +49,7 @@ Copy-Item config.example.json config.json
 1. Sign in at https://pushover.net and copy the **user key** at the top of the page.
 2. Create an application at https://pushover.net/apps/build, with any name, and copy its **API token**. This is the
    default app, used for every project that has none of its own.
-3. Open `config.json` and paste both in, as `user_key` and `app_token`. Replace the `apps` part with `"apps": {}`.
+3. Open `config.json` and paste both in, as `user_key` and `app_token`.
 
 **Check:**
 
@@ -57,8 +57,7 @@ Copy-Item config.example.json config.json
 py -3.11 -m pharos --check
 ```
 
-It says `"enabled": true`, and `user_key` and `app_token` end in the last four characters of the user's own keys. Compare
-them: the example text also counts as `enabled`, and shows as `...ard)` and `...this`.
+It says `"enabled": true`, and `user_key` and `app_token` end in the last four characters of the user's own keys.
 
 ## 4. Make `import pharos` work from any folder
 
@@ -110,16 +109,17 @@ follow it for every title and message. For a check that runs on a timer, use
 
 ## 7. Optional: channels and mutes
 
-`policy.json` has the channels and mutes. The `signal` and `trade` channels and the mute for `trader` are from my own
-setup, and do nothing unless a script uses those names. To keep changes out of git's way when updating, copy the file
-somewhere else and point Pharos at it:
+`policy.json` has the channels. The `signal` and `trade` channels are from my own setup, and do nothing unless a script
+uses those names. To mute a project, make a file `policy.local.json` in the same folder. It's gitignored, so it stays out
+of the way when updating:
 
-```powershell
-[Environment]::SetEnvironmentVariable('PHAROS_POLICY', 'C:\path\to\my-policy.json', 'User')
+```json
+{ "mutes": [{ "source": "shop", "channels": ["digest"], "until": null, "reason": "on holiday" }] }
 ```
 
-**Check:** in a new terminal, `py -3.11 -m pharos --check` shows that path as `policy_file`, and the right channels and
-`active_mutes`.
+[The reference](docs/reference.md#mutes) has every key, and how to change the channels there too.
+
+**Check:** `py -3.11 -m pharos --check` shows the file as `local_policy`, and the right channels and `active_mutes`.
 
 ## 8. Optional: an icon for each project
 

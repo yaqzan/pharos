@@ -16,7 +16,7 @@ TITLE SHAPE -- every push, both languages:  "<glyph> <title>"
 
 STATUS CONTRACT -- send() returns Result(status, response), never raises:
     sent      delivered, response is Pushover's JSON body
-    muted     a policy.json mute swallowed it on purpose, nothing sent
+    muted     a policy mute swallowed it on purpose, nothing sent
     dry_run   nothing sent, response is the payload minus the token
     disabled  no credentials configured, nothing sent
     failed    transport error, response is "ExcType: message"
@@ -80,6 +80,11 @@ def _policy_path() -> str:
     return os.environ.get("PHAROS_POLICY") or os.path.join(ROOT, "policy.json")
 
 
+def _local_policy_path() -> str:
+    """policy.local.json beside policy.json: this computer's own mutes, gitignored."""
+    return os.path.join(os.path.dirname(os.path.abspath(_policy_path())), "policy.local.json")
+
+
 def _log_path() -> str:
     return os.environ.get("PHAROS_LOG") or os.path.join(ROOT, "logs", "pushes.jsonl")
 
@@ -95,7 +100,10 @@ def _read_json(path: str) -> dict:
 
 
 def load_policy() -> dict:
-    policy = _read_json(_policy_path())
+    """policy.json with policy.local.json over it: mutes add up, any other key replaces."""
+    shared, local = _read_json(_policy_path()), _read_json(_local_policy_path())
+    mutes = [m for p in (shared, local) for m in (p.get("mutes") or []) if isinstance(m, dict)]
+    policy = {**shared, **local, "mutes": mutes}
     if not policy.get("channels"):
         return _FALLBACK_POLICY
     return policy
@@ -146,6 +154,14 @@ def enabled() -> bool:
     return bool(user and token)
 
 
+def _local_policy_state() -> str:
+    """A broken local file drops its mutes, so --check has to say so."""
+    path = _local_policy_path()
+    if not os.path.exists(path):
+        return "(none)"
+    return path if _read_json(path) else f"{path} (empty or broken, ignored)"
+
+
 def config_summary() -> dict:
     """Masked view of what would be used. Safe to print and paste into logs."""
     user, token = _credentials()
@@ -158,6 +174,7 @@ def config_summary() -> dict:
         "config_file": _config_path(),
         "config_file_exists": os.path.exists(_config_path()),
         "policy_file": _policy_path(),
+        "local_policy": _local_policy_state(),
         "log_file": _log_path(),
         "user_key": mask(user),
         "app_token": mask(token),

@@ -1,9 +1,8 @@
 {
+  "_comment": "Copy to config.json. user_key: top of the page at pushover.net after you sign in. app_token: the token of your default app, used by every project without its own. apps: optional, a token per project so its pushes wear that app's icon, like { \"backup\": \"<its token>\" }.",
   "pushover": {
-    "user_key": "your Pushover user key (pushover.net, top of the dashboard)",
-    "app_token": "the token of your default app; anything without its own app uses this",
-    "apps": {
-      "myproject": "optional: a token per project, so its pushes wear that app's icon"
-    }
+    "user_key": "",
+    "app_token": "",
+    "apps": {}
   }
 }

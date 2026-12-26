@@ -1,4 +1,4 @@
-# Pharos -- PowerShell binding. Same config, same policy.json, same title shape,
+# Pharos -- PowerShell binding. Same config, same policy files, same title shape,
 # same status contract as the Python package (pharos\push.py). No Python
 # dependency on purpose: a watchdog paging about a broken Python must not need
 # that Python to do it.
@@ -43,12 +43,38 @@ function Read-PharosJson([string]$Path) {
 
 function Get-Prop($Object, [string]$Name) {
   if ($null -eq $Object) { return $null }
-  if ($Object.PSObject.Properties.Name -contains $Name) { return $Object.$Name }
+  # Indexed, because .Properties.Name throws under strict mode on an empty {}.
+  $prop = $Object.PSObject.Properties[$Name]
+  if ($prop) { return $prop.Value }
+  return $null
+}
+
+function Get-PharosLocalPolicyPath {
+  # policy.local.json beside policy.json: this computer's own mutes, gitignored.
+  $dir = Split-Path -Parent (Get-PharosPath 'PHAROS_POLICY' 'policy.json')
+  if (-not $dir) { return 'policy.local.json' }
+  return (Join-Path $dir 'policy.local.json')
+}
+
+function Read-PharosLocalPolicy {
+  # $null when missing, broken, empty or not a JSON object.
+  $local = Read-PharosJson (Get-PharosLocalPolicyPath)
+  if ($local -is [System.Management.Automation.PSCustomObject] -and @($local.PSObject.Properties).Count) { return $local }
   return $null
 }
 
 function Get-PharosPolicy {
+  # policy.json with policy.local.json over it: mutes add up, any other key replaces.
   $policy = Read-PharosJson (Get-PharosPath 'PHAROS_POLICY' 'policy.json')
+  $local = Read-PharosLocalPolicy
+  if ($local) {
+    $mutes = @(@(Get-Prop $policy 'mutes') + @(Get-Prop $local 'mutes') | Where-Object { $_ })
+    if (-not $policy) { $policy = [pscustomobject]@{} }
+    foreach ($prop in $local.PSObject.Properties) {
+      $policy | Add-Member -NotePropertyName $prop.Name -NotePropertyValue $prop.Value -Force
+    }
+    $policy | Add-Member -NotePropertyName 'mutes' -NotePropertyValue $mutes -Force
+  }
   if ($policy -and (Get-Prop $policy 'channels')) { return $policy }
   # Fallback: ops only, glyph built from its code point so this file stays ASCII.
   return [pscustomobject]@{
@@ -198,10 +224,18 @@ function Get-PharosStatus {
     return '...' + $Value.Substring([Math]::Max(0, $Value.Length - 4))
   }
   $live = @(@(Get-Prop $policy 'mutes') | Where-Object { $_ -and (Test-MuteLive $_) } |
-    ForEach-Object { "$($_.source): $(@($_.channels) -join ',')" })
+    ForEach-Object {
+      $src = [string](Get-Prop $_ 'source')
+      "$(if ($src) { $src } else { '(every project)' }): $(@(Get-Prop $_ 'channels') -join ',')"
+    })
+  $localPath = Get-PharosLocalPolicyPath
+  # A broken local file drops its mutes, so -Check has to say so.
+  $localState = if (-not (Test-Path $localPath)) { '(none)' }
+    elseif (Read-PharosLocalPolicy) { $localPath } else { "$localPath (empty or broken, ignored)" }
   return [pscustomobject]@{
     ConfigFile  = (Get-PharosPath 'PHAROS_CONFIG' 'config.json')
     PolicyFile  = (Get-PharosPath 'PHAROS_POLICY' 'policy.json')
+    LocalPolicy = $localState
     LogFile     = (Get-PharosPath 'PHAROS_LOG' 'logs\pushes.jsonl')
     UserKey     = (Format-Mask $creds.User)
     AppToken    = (Format-Mask $creds.Token)
